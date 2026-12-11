@@ -8,7 +8,7 @@
 
 ### Via CLI (`skills`): Claude Code, Codex, Gemini CLI, Cursor e outros
 ```bash
-npx -y skills add phcoimbra/indexai-skill --skill indexai -g -y
+npx -y skills add phcoimbra/indexai --skill indexai -g -y
 ```
 
 ### Claude.ai / Claude Desktop
