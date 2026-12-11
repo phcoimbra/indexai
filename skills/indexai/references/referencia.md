@@ -4,21 +4,37 @@
 Uma pergunta por vez, numerada: planilha (ou criar) → projeto (ou novo: id em minúsculas sem acento, com objetivo) → registrar este chat (até 15 eventos, com ok; avisar que o começo de chat longo pode ter sido resumido) → aviso (ao abrir, horário ou ambos; horário cria tarefa agendada) → linha `test` lida de volta → resumo em 5 linhas com link.
 
 ## Setup (locale pt_BR: `;` separa argumentos e `\` separa colunas em `{}`)
-Criar Projects, Events, Agents, Skills_Matrix, Config, Sessions e Painel (Painel como primeira aba), a pasta INDEXAI/ e a proteção `indexai: linhas gravadas` em Events. Sessions e Painel com proteção só de aviso.
+Criar, nesta ordem de abas: Painel (primeira), Projects, Events, Agents, Roles, Connectors, Skills_Matrix, Config e Sessions; a pasta INDEXAI/ e a proteção `indexai: linhas gravadas` em Events. Sessions e Painel com proteção só de aviso. Colunas de versão, ids e datas formatadas como texto (ou gravadas com `'`).
+
+Cabeçalhos (linha 1, exatamente assim; não inventar nem traduzir):
+- Projects A1:P1: project_id, name, type, description, owner, status, last_updated_utc, total_events, sensitivity, objective, current_state, next_step, conflicts, skills, connectors, version
+- Events A1:Z1: id, project_id, timestamp_utc, author, agent_id, chat_title, type, summary, why, confidence, score, origin, factor, relevance, owner, deadline, artifact_link, chat_link, session_id, status, supersedes, version, ref, model, role, mode
+- Agents A1:L1: agent_id, platform, llm_model, agent_role, owner, reads, writes, last_tested, last_read, schedule_trigger, strengths, weaknesses
+- Roles A1:E1: role_id, description, skills, connectors, last_updated_utc
+- Connectors A1:F1: connector_id, name, type, account, cost, notes
+- Skills_Matrix: skill_id, name, canonical_version, updated_at, canonical_source, description, uma coluna por IA em uso (ex.: claude, gemini), status, notes, sha_pinned, body_tokens, tier
+- Config A1:D1: key, value, description, scope
+
+Config, linhas iniciais (`scope` = `*`, salvo onde indicado; `key` em A e `value` em B, porque a relevância faz VLOOKUP em Config!A:B):
+- pesos: me 1,5 · team 1,2 · ai 1,0 · web 0,6 · eu 1,5 · time 1,2 · ia 1,0 · internet 0,6
+- read_cap_chars 8000 · save_mode manual · username (vazio) · token_saving on · usage_alert on · compact_mode suggested · task_statuses todo|doing|paused|done · language auto · timezone (vazio: perguntar uma vez) · task_sink (vazio) · stable_prompt_after 0
+- skill_latest_version e min_skill_version = a versão do rodapé deste SKILL.md, com `'`
+
+Events, coluna N (relevance) de cada linha gravada: `=IF(K<n>=""; ""; K<n> * VLOOKUP(L<n>; Config!$A:$B; 2; FALSE) * M<n>)`.
 
 Projects:
-- G2 `=IF(H2=0; ""; INDEX(FILTER(Events!C$2:C$1000; Events!B$2:B$1000=A2); H2))`
+- G2 `=IF(H2=0; ""; INDEX(FILTER(Events!C$2:C; Events!B$2:B=A2); H2))`
 - H2 `=COUNTIF(Events!B:B; A2)`
-- M2 `=SUMPRODUCT((Events!B$2:B$1000=A2)*(Events!U$2:U$1000<>"")*(COUNTIFS(Events!U$2:U$1000; Events!U$2:U$1000; Events!B$2:B$1000; A2)>1))`
+- M2 `=SUMPRODUCT((Events!B$2:B=A2)*(Events!U$2:U<>"")*(COUNTIFS(Events!U$2:U; Events!U$2:U; Events!B$2:B; A2)>1))`
 
 Sessions (A1:I1 = id, project_id, timestamp_utc, agent_id, chat_title, summary, session_id, status, ref) e A2:
-`=IFERROR(SORT(FILTER({Events!A2:A1000\Events!B2:B1000\ARRAYFORMULA(IF(ISNUMBER(Events!C2:C1000); TEXT(Events!C2:C1000; "yyyy-mm-dd hh:mm")&"Z"; Events!C2:C1000))\Events!E2:E1000\Events!F2:F1000\Events!H2:H1000\Events!S2:S1000\Events!T2:T1000\Events!W2:W1000}; ((Events!G2:G1000="session")+(Events!G2:G1000="sessao"))*ISNA(MATCH(Events!A2:A1000; Events!U2:U1000; 0))); 3; FALSE); "sem sessões")`
+`=IFERROR(SORT(FILTER({Events!A2:A\Events!B2:B\ARRAYFORMULA(IF(ISNUMBER(Events!C2:C); TEXT(Events!C2:C; "yyyy-mm-dd hh:mm")&"Z"; Events!C2:C))\Events!E2:E\Events!F2:F\Events!H2:H\Events!S2:S\Events!T2:T\Events!W2:W}; ((Events!G2:G="session")+(Events!G2:G="sessao"))*ISNA(MATCH(Events!A2:A; Events!U2:U; 0))); 3; FALSE); "sem sessões")`
 
-Painel:
-- A1 `="Projetos: "&TEXTJOIN(" · "; TRUE; MAP(FILTER(Projects!A2:A; Projects!A2:A<>""); LAMBDA(p; p&" "&COUNTIF(Events!B2:B1000; p)&" ev, último "&IFERROR(INDEX(SORT(FILTER(Events!A2:A1000; Events!B2:B1000=p); 1; FALSE); 1); "—"))))`
+Painel (intervalos abertos em Events, sem limite de linhas; A6 é auxiliar e opcional):
+- A1 `="Projetos: "&TEXTJOIN(" · "; TRUE; MAP(FILTER(Projects!A2:A; Projects!A2:A<>""); LAMBDA(p; p&" "&COUNTIF(Events!B2:B; p)&" ev, último "&IFERROR(INDEX(SORT(FILTER(Events!A2:A; Events!B2:B=p); 1; FALSE); 1); "—"))))`
 - A2 `="Cursores: "&TEXTJOIN(" | "; TRUE; FILTER(Agents!A2:A&"="&Agents!I2:I; Agents!I2:I<>""))`
-- A3 `="Conflitos: "&SUM(Projects!M2:M)&" · Propostas: "&IFERROR(TEXTJOIN(", "; TRUE; FILTER(Events!A2:A1000; (Events!T2:T1000="proposal")+(Events!T2:T1000="proposta"); ISNA(MATCH(Events!A2:A1000; Events!U2:U1000; 0)))); "nenhuma")`
-- A4 `=ARRAYFORMULA("Tarefas até amanhã:"&CHAR(10)&IFERROR(TEXTJOIN(CHAR(10); TRUE; FILTER("- "&Events!A2:A1000&": "&LEFT(Events!H2:H1000; 90)&" ("&IF(ISNUMBER(Events!P2:P1000); TEXT(Events!P2:P1000; "yyyy-mm-dd"); Events!P2:P1000)&")"; (Events!G2:G1000="task")+(Events!G2:G1000="pendencia"); (Events!T2:T1000="open")+(Events!T2:T1000="aberto"); ISNA(MATCH(Events!A2:A1000; Events!U2:U1000; 0)); IF(ISNUMBER(Events!P2:P1000); Events!P2:P1000; IFERROR(DATEVALUE(Events!P2:P1000); 99999))<=TODAY()+1)); "nenhuma"))`
+- A3 `=LET(a;ARRAYFORMULA(COUNTIF(Events!U2:U;Events!A2:A)=0);t;ARRAYFORMULA(Events!B2:B&" · "&Events!A2:A&" · "&LEFT(Events!H2:H;90));c;FILTER(t;Events!G2:G="contradiction";Events!T2:T<>"done";Events!T2:T<>"feito";a);p;FILTER(t;Events!T2:T="proposal";a);"Conflitos: "&IFERROR(ROWS(c);0)&IFERROR(CHAR(10)&TEXTJOIN(CHAR(10);TRUE;c);"")&CHAR(10)&"Propostas: "&IFERROR(ROWS(p);0)&IFERROR(CHAR(10)&TEXTJOIN(CHAR(10);TRUE;p);""))`
+- A4 `=IFERROR("Tarefas até amanhã:"&CHAR(10)&TEXTJOIN(CHAR(10); TRUE; FILTER(Events!B2:B&" · "&Events!H2:H&" ["&Events!T2:T&", "&TEXT(Events!P2:P; "yyyy-mm-dd")&"]"; (Events!G2:G="task")+(Events!G2:G="pendencia")>0; (Events!T2:T="todo")+(Events!T2:T="doing")+(Events!T2:T="paused")+(Events!T2:T="open")+(Events!T2:T="aberto")>0; ISNUMBER(Events!P2:P); Events!P2:P<=TODAY()+1; COUNTIF(Events!U2:U; Events!A2:A)=0)); "Tarefas até amanhã:"&CHAR(10)&"nenhuma")`
 - A5 `="Sessões:"&CHAR(10)&IFERROR(TEXTJOIN(CHAR(10); TRUE; ARRAYFORMULA(IF(Sessions!A2:A6=""; ""; "["&Sessions!B2:B6&" · "&Sessions!D2:D6&"] "&Sessions!E2:E6&" — "&Sessions!H2:H6&" ("&LEFT(Sessions!C2:C6; 10)&"): "&LEFT(Sessions!F2:F6; 140)))); "nenhuma")`
 
 Gerar bloco para colar nas outras IAs e pedir uma linha `test` de cada.
