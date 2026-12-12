@@ -23,8 +23,6 @@ skills/
 └── indexai/
     ├── SKILL.md            # versão no rodapé
     └── references/
-        ├── referencia.md   # Onboarding, Setup, Skills, Carga e Arquivo
-        ├── telas.md        # telas internas
-        ├── SDD.md          # especificação (revisão, não uso)
-        └── BDD.md          # cenários (revisão, não uso)
+        ├── referencia.md   # Onboarding, Setup, Skills, Carga, Arquivo e Anexar
+        └── telas.md        # telas internas
 ```
