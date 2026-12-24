@@ -11,14 +11,14 @@ Cabeçalhos (linha 1, exatamente assim; não inventar nem traduzir):
 - Projects A1:Q1: project_id, name, type, description, owner, status, last_updated_utc, total_events, sensitivity, objective, current_state, next_step, conflicts, skills, connectors, version, code
 - Events A1:AA1: id, project_id, timestamp_utc, author, agent_id, chat_title, type, summary, why, confidence, score, origin, factor, relevance, owner, deadline, artifact_link, chat_link, session_id, status, supersedes, version, ref, model, role, mode, msg_ref
 - Agents A1:L1: agent_id, platform, llm_model, agent_role, owner, reads, writes, last_tested, last_read, schedule_trigger, strengths, weaknesses
-- Roles A1:E1: role_id, description, skills, connectors, last_updated_utc
+- Roles A1:H1: role_id, description, skills, connectors, last_updated_utc, actions, particularities, preferred_agent
 - Connectors A1:F1: connector_id, name, type, account, cost, notes
 - Skills_Matrix: skill_id, name, canonical_version, updated_at, canonical_source, description, uma coluna por IA em uso (ex.: claude, gemini), status, notes, sha_pinned, body_tokens, tier
 - Config A1:D1: key, value, description, scope
 
 Config, linhas iniciais (`scope` = `*`, salvo onde indicado; `key` em A e `value` em B, porque a relevância faz VLOOKUP em Config!A:B):
 - pesos: me 1,5 · team 1,2 · ai 1,0 · web 0,6 · eu 1,5 · time 1,2 · ia 1,0 · internet 0,6
-- read_cap_chars 8000 · save_mode manual · username (vazio) · token_saving on · usage_alert on · compact_mode suggested · task_statuses todo|doing|paused|done · language auto · timezone (vazio: perguntar uma vez) · task_sink (vazio) · stable_prompt_after 0
+- read_cap_chars 8000 · save_mode manual · username (vazio) · token_saving on · usage_alert on · compact_mode suggested · task_statuses todo|doing|paused|done · language auto · timezone (vazio: perguntar uma vez) · task_sink (vazio) · stable_prompt_after 0 · writer_agent `claude, gemini`
 - skill_latest_version e min_skill_version = a versão do rodapé deste SKILL.md, com `'`
 
 Events, coluna N (relevance) de cada linha gravada: `=IF(K<n>=""; ""; K<n> * VLOOKUP(L<n>; Config!$A:$B; 2; FALSE) * M<n>)`.
@@ -44,7 +44,7 @@ Bloco da abertura, Painel B1:G1 (células curtas, até 75 caracteres; é a únic
 - B1 `="itens="&IFERROR(ROWS(FILTER(Events!A2:A;Events!A2:A<>"";COUNTIF(Events!U2:U;Events!A2:A)=0;COUNTIFS(Projects!A2:A;Events!B2:B;Projects!F2:F;"archived")+COUNTIFS(Projects!A2:A;Events!B2:B;Projects!F2:F;"removed")=0;(Events!T2:T="proposal")+((Events!G2:G="contradiction")*(Events!T2:T<>"done")*(Events!T2:T<>"feito"))+(((Events!G2:G="task")+(Events!G2:G="pendencia")>0)*((Events!T2:T="todo")+(Events!T2:T="doing")+(Events!T2:T="open")+(Events!T2:T="aberto")>0)*(Events!P2:P<>"")*(TEXT(Events!P2:P;"yyyy-mm-dd")<=TEXT(TODAY()+1;"yyyy-mm-dd")))>0));0)`
 - C1 `=IFERROR(TRANSPOSE(ARRAY_CONSTRAIN(SORT(FILTER(IF((Events!G2:G="task")+(Events!G2:G="pendencia")>0;IF(Events!P2:P="";"sem data";TEXT(Events!P2:P;"yyyy-mm-dd"));"sem data")&"|"&ROW(Events!A2:A)&"|"&IF(Events!T2:T="proposal";"proposal";IF(Events!G2:G="contradiction";"conflict";"task"))&"|"&LEFT(SUBSTITUTE(Events!H2:H;CHAR(10);" ");40);Events!A2:A<>"";COUNTIF(Events!U2:U;Events!A2:A)=0;COUNTIFS(Projects!A2:A;Events!B2:B;Projects!F2:F;"archived")+COUNTIFS(Projects!A2:A;Events!B2:B;Projects!F2:F;"removed")=0;(Events!T2:T="proposal")+((Events!G2:G="contradiction")*(Events!T2:T<>"done")*(Events!T2:T<>"feito"))+(((Events!G2:G="task")+(Events!G2:G="pendencia")>0)*((Events!T2:T="todo")+(Events!T2:T="doing")+(Events!T2:T="open")+(Events!T2:T="aberto")>0)*(Events!P2:P<>"")*(TEXT(Events!P2:P;"yyyy-mm-dd")<=TEXT(TODAY()+1;"yyyy-mm-dd")))>0);1;TRUE);3;1));"")`
 - F1 `=IFERROR("sessao|"&MATCH(Sessions!A2;Events!A:A;0)&"|"&Sessions!D2&"|"&LEFT(Sessions!C2;10)&"|"&LEFT(Sessions!E2;35);"")`
-- G1 `="oficial="&IFERROR(VLOOKUP("skill_latest_version";Config!A:B;2;FALSE);"")&"|min="&IFERROR(VLOOKUP("min_skill_version";Config!A:B;2;FALSE);"")&"|writer="&IFERROR(VLOOKUP("writer_agent";Config!A:B;2;FALSE);"claude")&"|gid=<GID_EVENTS>"`
+- G1 `="oficial="&IFERROR(VLOOKUP("skill_latest_version";Config!A:B;2;FALSE);"")&"|min="&IFERROR(VLOOKUP("min_skill_version";Config!A:B;2;FALSE);"")&"|writer="&IFERROR(VLOOKUP("writer_agent";Config!A:B;2;FALSE);"claude, gemini")&"|gid=<GID_EVENTS>"`
 
 Gerar bloco para colar nas outras IAs e pedir uma linha `test` de cada.
 
