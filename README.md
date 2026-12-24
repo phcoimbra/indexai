@@ -17,8 +17,12 @@ Compacte a pasta `skills/indexai/` em `.zip` (com `indexai/SKILL.md` na raiz) e 
 ### Outras IAs (Gemini app, ChatGPT etc.)
 Cole o conteúdo de `skills/indexai/SKILL.md` nas instruções do projeto ou Gem.
 
+## Mudanças
+O que entrou, mudou e saiu em cada versão está no [CHANGELOG.md](CHANGELOG.md).
+
 ## Estrutura
 ```text
+CHANGELOG.md
 skills/
 └── indexai/
     ├── SKILL.md            # versão no rodapé
