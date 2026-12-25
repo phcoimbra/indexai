@@ -4,6 +4,11 @@ O que entrou, mudou e saiu em cada versão, da mais nova para a mais antiga. As 
 
 As notas até a 3.0.0-rc.21 foram escritas em 24/12/2026, comparando os arquivos de cada versão. Daqui para a frente, toda subida leva a sua nota.
 
+## Política de privacidade da Torre - 2026-12-25
+
+### Entrou
+- `privacidade-torre.md`: política de privacidade da extensão do Chrome Indexai Torre. A extensão ainda não está na Chrome Web Store.
+
 ## [3.0.0-rc.21] - 2026-12-24
 
 ### Entrou
